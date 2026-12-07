@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef1e8">
+  <meta name="description" content="A gentle daily task-switch counter.">
+  <title>Between Tasks</title>
+  <style>
+    :root { background: #eef1e8; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      padding: max(2rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+        max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      background: radial-gradient(ellipse at 38% 4%, #fbfaf1 0%, transparent 62%), #e9eee5;
+    }
+    main { width: min(100%, 34rem); }
+  </style>
+</head>
+<body>
+  <main aria-label="Between Tasks">
+    <between-tasks-widget></between-tasks-widget>
+  </main>
+  <script>
+%%SCRIPT%%
+  </script>
+</body>
+</html>

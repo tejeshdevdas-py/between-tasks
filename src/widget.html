@@ -1,0 +1,47 @@
+<header class="heading">
+  <span class="mark" aria-hidden="true"></span>
+  <div>
+    <h2 id="title">Between Tasks</h2>
+    <p class="intro">Tap when you move from one task to the next.</p>
+  </div>
+</header>
+
+<section class="card" aria-label="Daily task switches">
+  <div class="tally">
+    <div class="date"><time id="date"></time></div>
+    <p aria-live="polite" aria-atomic="true">
+      <span class="count" id="count">0</span>
+      <span class="count-label" id="count-label">switches today</span>
+    </p>
+  </div>
+  <div class="actions">
+    <button class="log" id="log" type="button"><span class="plus" aria-hidden="true"></span>Log a switch</button>
+    <button class="undo" id="undo" type="button" disabled><span class="undo-icon" aria-hidden="true">↶</span>Undo</button>
+  </div>
+  <details class="history">
+    <summary>Past 7 days</summary>
+    <div class="trend">
+      <svg class="trend-plot" viewBox="0 0 700 100" preserveAspectRatio="none" role="img"
+        aria-labelledby="trend-title" aria-describedby="trend-description">
+        <title id="trend-title">Task switches over the past seven days</title>
+        <desc id="trend-description"></desc>
+        <defs>
+          <linearGradient id="trend-shading" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop class="trend-shading-start" offset="0"></stop>
+            <stop class="trend-shading-end" offset="1"></stop>
+          </linearGradient>
+        </defs>
+        <line class="trend-baseline" x1="50" y1="88" x2="650" y2="88" vector-effect="non-scaling-stroke"></line>
+        <path class="trend-area" id="trend-area" fill="url(#trend-shading)"></path>
+        <polyline class="trend-line" id="trend-line" vector-effect="non-scaling-stroke"></polyline>
+        <path class="trend-end" id="trend-end" vector-effect="non-scaling-stroke"></path>
+      </svg>
+      <div class="trend-days" id="trend-days" aria-hidden="true"></div>
+    </div>
+  </details>
+</section>
+
+<p class="footer">
+  A fresh count at midnight.
+  <span class="save-note" id="save-note" hidden>Your count can only be kept in this tab while it’s open.</span>
+</p>
