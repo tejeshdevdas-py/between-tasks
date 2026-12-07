@@ -1,0 +1,21 @@
+{
+  "name": "between-tasks-widget",
+  "version": "1.1.0",
+  "description": "A gentle daily task-switch counter for desktop and mobile apps.",
+  "license": "MIT",
+  "author": "tejeshdevdas-py",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tejeshdevdas-py/between-tasks.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/core.js",
+    "./widget": "./dist/between-tasks.js"
+  },
+  "files": ["src/core.js", "dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  }
+}
