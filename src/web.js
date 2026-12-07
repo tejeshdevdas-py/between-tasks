@@ -8,7 +8,9 @@ template.innerHTML = markup;
 
 const storage = {
   getItem: (key) => window.localStorage.getItem(key),
-  setItem: (key, value) => window.localStorage.setItem(key, value)
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  getAllKeys: () => Object.keys(window.localStorage),
+  removeItem: (key) => window.localStorage.removeItem(key)
 };
 const counters = new Map();
 const updates = new EventTarget();
