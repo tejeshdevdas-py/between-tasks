@@ -2,6 +2,11 @@
 
 Between Tasks is a small, manual task-switch counter. A tap logs a switch, Undo takes one back, and the optional trendline shows today and the previous six calendar days. A new count starts at local midnight.
 
+<p>
+  <img src="assets/readme/daily-counter.jpg" alt="Desktop widget with the daily count, Log a switch, and Undo" width="414">
+  <img src="assets/readme/weekly-trend.jpg" alt="Phone-width widget with Past 7 days expanded to show the trendline" width="214">
+</p>
+
 ## Embed it on a website or in a web app
 
 Copy `dist/between-tasks.js` into your app’s public assets and load it as a module. The same element responds to its available width on phones, tablets, and computers.
