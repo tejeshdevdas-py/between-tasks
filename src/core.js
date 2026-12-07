@@ -4,6 +4,16 @@ function dateKey(date) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+function weekDateKeys(date) {
+  const day = new Date(date.getTime());
+  day.setHours(12, 0, 0, 0);
+  return Array.from({ length: 7 }, () => {
+    const key = dateKey(day);
+    day.setDate(day.getDate() - 1);
+    return key;
+  });
+}
+
 /** Count switches by local calendar day. A storage adapter may be synchronous or asynchronous. */
 export function createCounter({
   storage,
@@ -11,6 +21,7 @@ export function createCounter({
   now = () => new Date(),
   withLock = (_key, update) => update()
 } = {}) {
+  const keyPrefix = `${namespace}:day:`;
   const memory = new Map();
   let persistent = Boolean(storage);
   let pending = Promise.resolve();
@@ -44,26 +55,54 @@ export function createCounter({
     }
   }
 
-  async function snapshot() {
-    const date = new Date(now().getTime());
-    date.setHours(12, 0, 0, 0);
-    const dates = [];
-    for (let offset = 0; offset < 7; offset++) {
-      dates.push(dateKey(date));
-      date.setDate(date.getDate() - 1);
+  async function pruneExpired(oldestDay) {
+    function isExpired(key) {
+      if (typeof key !== 'string' || !key.startsWith(keyPrefix)) return false;
+      const day = key.slice(keyPrefix.length);
+      if (day >= oldestDay || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+      const timestamp = Date.parse(`${day}T00:00:00Z`);
+      return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === day;
     }
+
+    for (const key of memory.keys()) {
+      if (isExpired(key)) memory.delete(key);
+    }
+    if (!persistent || typeof storage.getAllKeys !== 'function' || typeof storage.removeItem !== 'function') return;
+
+    let keys;
+    try {
+      keys = await storage.getAllKeys();
+    } catch {
+      return; // Retry on a later refresh if the adapter cannot list keys yet.
+    }
+    if (!Array.isArray(keys)) return;
+    await Promise.all(keys.filter(isExpired).map(async (key) => {
+      try {
+        await withLock(key, () => storage.removeItem(key));
+      } catch {
+        // A failed deletion can be retried on the next refresh without interrupting the counter.
+      }
+    }));
+  }
+
+  async function snapshot() {
+    const dates = weekDateKeys(now());
+    await pruneExpired(dates[dates.length - 1]);
     const days = await Promise.all(dates.map(async (day) => ({
       date: day,
-      count: await read(`${namespace}:day:${day}`)
+      count: await read(keyPrefix + day)
     })));
     return { date: days[0].date, today: days[0].count, days, persistent };
   }
 
   function change(amount) {
-    const key = `${namespace}:day:${dateKey(now())}`;
+    const day = dateKey(now());
+    const key = keyPrefix + day;
     return serialize(async () => {
       const update = async () => {
         const current = await read(key);
+        const dates = weekDateKeys(now());
+        if (day < dates[dates.length - 1]) return;
         const count = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, current + amount));
         if (count !== current) await write(key, count);
       };
