@@ -1,6 +1,6 @@
 # Between Tasks
 
-Between Tasks is a small, manual task-switch counter. A tap logs a switch, Undo takes one back, and the optional trendline shows today and the previous six calendar days. A new count starts at local midnight.
+Between Tasks is a small, manual task-switch counter. A tap logs a switch, Undo takes one back, and the optional trendline shows today and the previous six calendar days. A new count starts at local midnight. The web widget clears expired counts when the window moves forward or the widget next opens.
 
 <p>
   <img src="assets/readme/daily-counter.jpg" alt="Desktop widget with the daily count, Log a switch, and Undo" width="414">
@@ -48,6 +48,8 @@ const afterUndo = await counter.undoSwitch();
 ```
 
 Each call returns a promise for `{ date, today, days, persistent }`. Dates are local `YYYY-MM-DD` strings. `days` contains seven `{ date, count }` entries, newest first. A day without a saved count shows zero. `persistent` is false when the counter is running in memory, including when its adapter fails.
+
+For automatic expiry in a custom storage adapter, implement `getAllKeys()` to return an array of keys and `removeItem(key)` to delete one key. Both methods can return promises. The counter only removes date keys older than the seven-day window in its own namespace. If a deletion fails, it retries on a later refresh.
 
 Keep one counter instance per namespace in your app. Call `getSnapshot()` when your view opens, when the app returns to the foreground, and after local midnight if the view stays open. If multiple processes write to the same storage, pass a shared `withLock(key, update)` adapter that runs `update` exactly once and waits for it while holding the lock for that key. The web component uses Web Locks where the browser supports them.
 
