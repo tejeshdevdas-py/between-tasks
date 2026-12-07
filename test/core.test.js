@@ -10,7 +10,9 @@ function makeStorage(entries) {
   return {
     data,
     async getItem(key) { await setImmediate(); return data.get(key) ?? null; },
-    async setItem(key, value) { await setImmediate(); data.set(key, value); }
+    async setItem(key, value) { await setImmediate(); data.set(key, value); },
+    async getAllKeys() { await setImmediate(); return [...data.keys()]; },
+    async removeItem(key) { await setImmediate(); data.delete(key); }
   };
 }
 
@@ -27,6 +29,7 @@ test('reads existing counts and shows seven local calendar dates across midnight
     ['2026-12-07', 3], ['2026-12-06', 0], ['2026-12-05', 0], ['2026-12-04', 0],
     ['2026-12-03', 0], ['2026-12-02', 0], ['2026-12-01', 4]
   ]);
+  assert.equal(storage.data.get('between-tasks:day:2026-12-01'), '4');
 
   const pendingLog = counter.logSwitch();
   date = new Date(2026, 11, 8, 0, 0, 0);
@@ -34,7 +37,56 @@ test('reads existing counts and shows seven local calendar dates across midnight
   assert.equal(after.today, 0);
   assert.deepEqual(after.days[1], { date: '2026-12-07', count: 4 });
   assert.equal(after.days.at(-1).date, '2026-12-02');
+  assert.equal(storage.data.has('between-tasks:day:2026-12-01'), false);
   assert.equal((await counter.logSwitch()).today, 1);
+});
+
+test('prunes expired counts on first load and preserves unrelated data and in-window counts', async () => {
+  const kept = [
+    ['host-app:day:2026-12-01', '4'],
+    ['host-app:day:2026-12-07', '3'],
+    ['host-app:day:2026-12-08', '2'],
+    ['host-app:day:2026-02-31', 'invalid date'],
+    ['host-app:day:2026-11-30:note', 'metadata'],
+    ['host-app:theme', 'light'],
+    ['other-app:day:2026-11-30', '2']
+  ];
+  const storage = makeStorage([
+    ...kept, ['host-app:day:2026-11-30', '6'], ['host-app:day:2025-12-01', '2']
+  ]);
+  const counter = createCounter({ storage, namespace: 'host-app', now: clock });
+  await counter.getSnapshot();
+  assert.deepEqual([...storage.data], kept);
+});
+
+test('retries a failed expiry while preserving normal counting', async () => {
+  const failingKey = 'between-tasks:day:2026-11-29';
+  const otherKey = 'between-tasks:day:2026-11-30';
+  const storage = makeStorage([[failingKey, '8'], [otherKey, '3']]);
+  const remove = storage.removeItem;
+  let blocked = true;
+  storage.removeItem = async (key) => {
+    if (key === failingKey && blocked) throw new Error('Try again later');
+    await remove(key);
+  };
+  const counter = createCounter({ storage, now: clock });
+  assert.equal((await counter.logSwitch()).today, 1);
+  assert.equal(storage.data.has(failingKey), true);
+  assert.equal(storage.data.has(otherKey), false);
+  blocked = false;
+  assert.equal((await counter.getSnapshot()).today, 1);
+  assert.equal(storage.data.has(failingKey), false);
+});
+
+test('forgets expired in-memory counts and ignores a queued write that has already expired', async () => {
+  let date = clock();
+  const counter = createCounter({ now: () => date });
+  assert.equal((await counter.logSwitch()).today, 1);
+  const queued = counter.logSwitch();
+  date = new Date(2026, 11, 14);
+  assert.equal((await queued).today, 0);
+  date = clock();
+  assert.equal((await counter.getSnapshot()).today, 0);
 });
 
 test('serializes overlapping async writes, isolates namespaces, and never undoes below zero', async () => {
@@ -77,6 +129,18 @@ test('keeps counting in memory when the host storage fails', async () => {
   assert.equal(result.persistent, false);
   assert.equal((await counter.undoSwitch()).today, 8);
   assert.equal((await createCounter({ now: clock }).logSwitch()).today, 1);
+});
+
+test('supports existing storage adapters with only getItem and setItem', async () => {
+  const expiredKey = 'between-tasks:day:2026-11-30';
+  const storage = makeStorage([[expiredKey, '8']]);
+  const { getItem, setItem } = storage;
+  const counter = createCounter({ storage: { getItem, setItem }, now: clock });
+  const snapshot = await counter.logSwitch();
+  assert.equal(snapshot.today, 1);
+  assert.equal(snapshot.persistent, true);
+  assert.equal(snapshot.days.some(({ date }) => date === '2026-11-30'), false);
+  assert.equal(storage.data.get(expiredKey), '8');
 });
 
 test('uses calendar days across a daylight-saving transition and ignores invalid stored counts', async () => {
